@@ -9,7 +9,7 @@ In my case, I only have a few datasets that I self-manage.  So it works great fo
 ## Key features
 
 * Runs a check to see if the dataset has been written to before snapshot, using the 'written' property
-* Prunes snapshots by keeping only the most recent 100 (adjustable)
+* Prunes its own snapshots (`simplesnap_...`) by keeping only the most recent 100 (adjustable). Snapshots made by hand or by another tool are never counted or deleted
 * Provides output to let you know how many snaps and how much space is taken up
 
 ## Usage
@@ -48,6 +48,14 @@ _____________________________________________________________
 ```
 
 # Changelog
+
+### v0.9.1
+
+Fixed: pruning counted and deleted every snapshot of the dataset, including those made by hand or by another tool. It now looks only at snapshots whose name starts with `simplesnap_`.
+
+Fixed: `SHANPSHOT_QTY=0` was accepted and deleted every snapshot. It must now be 1 or more.
+
+Snapshots made before v0.9 have no `simplesnap_` prefix, so they are no longer pruned. Delete them by hand if you don't need them.
 
 ### v0.9
 
