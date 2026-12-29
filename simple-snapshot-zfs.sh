@@ -73,7 +73,7 @@ prune_snapshots() {
   # Declare the SNAPSHOTS array
   declare -a SNAPSHOTS
   # Use mapfile to split the output into the SNAPSHOTS array
-  if ! mapfile -t SNAPSHOTS < <(zfs list -t snapshot -o name -s creation -r "${DATASET}" | grep "^${DATASET}@${SNAPSHOT_PREFIX}"); then
+  if ! mapfile -t SNAPSHOTS < <(zfs list -t snapshot -o name -s creation -r "${DATASET}" | awk -v own="${DATASET}@${SNAPSHOT_PREFIX}" 'index($0, own) == 1'); then
     echo "Error: Failed to list snapshots for ${DATASET}"
     return 1
   fi
