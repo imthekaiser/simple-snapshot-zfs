@@ -1,6 +1,6 @@
 #!/bin/bash
 
-#v0.9
+#v0.9.1
 ########################simple-snapshot-zfs#######################
 ###################### User Defined Options ######################
 # List your ZFS datasets.  You can add/remove sets
@@ -11,7 +11,9 @@ DATASETS=("workpool/admin" "workpool/archive")
 SHANPSHOT_QTY=100
 
 # Snapshot Name Format
-SNAPSHOTNAME=$(date "+simplesnap_%Y-%m-%d-%H:%M:%S")
+# Only snapshots whose name starts with this prefix are ever counted or deleted.
+SNAPSHOT_PREFIX="simplesnap_"
+SNAPSHOTNAME="${SNAPSHOT_PREFIX}$(date "+%Y-%m-%d-%H:%M:%S")"
 
 ###### Don't change below unless you know what you're doing ######
 ##################################################################
@@ -21,8 +23,14 @@ echo "_____________________________________________________________"
 
 ## Validation Steps
 # Validate SHANPSHOT_QTY
-if ! [[ $SHANPSHOT_QTY =~ ^[0-9]+$ ]]; then
+if ! [[ $SHANPSHOT_QTY =~ ^[1-9][0-9]*$ ]]; then
   echo "Error: SHANPSHOT_QTY must be a positive integer."
+  exit 1
+fi
+
+# Without a prefix, every snapshot of the dataset would look like one of this script's own.
+if [[ -z "$SNAPSHOT_PREFIX" ]]; then
+  echo "Error: SNAPSHOT_PREFIX must not be empty."
   exit 1
 fi
 
@@ -57,7 +65,7 @@ create_snapshot_if_changed() {
   fi
 }
 
-# Function to prune snapshots
+# Function to prune this script's own snapshots
 prune_snapshots() {
   local DATASET="$1"
   local KEEP="${SHANPSHOT_QTY}"
@@ -65,13 +73,13 @@ prune_snapshots() {
   # Declare the SNAPSHOTS array
   declare -a SNAPSHOTS
   # Use mapfile to split the output into the SNAPSHOTS array
-  if ! mapfile -t SNAPSHOTS < <(zfs list -t snapshot -o name -s creation -r "${DATASET}" | grep "^${DATASET}@"); then
+  if ! mapfile -t SNAPSHOTS < <(zfs list -t snapshot -o name -s creation -r "${DATASET}" | grep "^${DATASET}@${SNAPSHOT_PREFIX}"); then
     echo "Error: Failed to list snapshots for ${DATASET}"
     return 1
   fi
 
   local SNAPSHOTS_COUNT=${#SNAPSHOTS[@]}
-  echo "Total snapshots for ${DATASET}: ${SNAPSHOTS_COUNT}"
+  echo "Total ${SNAPSHOT_PREFIX} snapshots for ${DATASET}: ${SNAPSHOTS_COUNT}"
 
   local SNAPSHOTS_SPACE
   if ! SNAPSHOTS_SPACE=$(zfs get -H -o value usedbysnapshots "${DATASET}"); then
